@@ -49,4 +49,34 @@ async function fetchBookInfo(title, author) {
   }
 }
 
-Object.assign(window, { fetchBookInfo });
+/**
+ * Pesquisa livros por query livre (título parcial).
+ * Devolve array de { title, author, cover, year, pages, categories }.
+ */
+async function fetchBookSuggestions(query) {
+  if (!query || query.length < 3) return [];
+  try {
+    const url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(query) +
+                '&maxResults=6&langRestrict=&key=' + GOOGLE_BOOKS_KEY;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data.items) return [];
+    return data.items.map(function(item) {
+      const info = item.volumeInfo;
+      return {
+        title:      info.title || '',
+        author:     (info.authors || []).join(', ') || '',
+        cover:      info.imageLinks && info.imageLinks.thumbnail
+                      ? info.imageLinks.thumbnail.replace('http:', 'https:') : null,
+        year:       info.publishedDate ? info.publishedDate.slice(0, 4) : null,
+        pages:      info.pageCount || null,
+        categories: info.categories || [],
+      };
+    });
+  } catch(e) {
+    return [];
+  }
+}
+
+Object.assign(window, { fetchBookInfo, fetchBookSuggestions });

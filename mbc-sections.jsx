@@ -379,62 +379,116 @@ function BingoSqCover({ title, author, color, challenge }) {
 }
 
 function BingoEntry({ challenge, color, onClose, onSave, initial }) {
-  const [title, setTitle]     = useState(initial ? initial.title : "");
-  const [author, setAuthor]   = useState(initial ? (initial.author === "—" ? "" : initial.author) : "");
-  const [preview, setPreview] = useState(null);   // null = idle, false = loading, objeto = resultado
+  const [title, setTitle]         = useState(initial ? initial.title : "");
+  const [author, setAuthor]       = useState(initial ? (initial.author === "—" ? "" : initial.author) : "");
+  const [suggestions, setSuggestions] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [selCover, setSelCover]   = useState(null);
+  const [selInfo, setSelInfo]     = useState(null);
   const debounceRef = React.useRef(null);
 
-  // Auto-fetch quando título + autor têm conteúdo suficiente
+  // Pesquisa sugestões enquanto se escreve o título
   useEffect(() => {
-    if (title.length < 3) { setPreview(null); return; }
+    if (title.length < 3 || selInfo) { setSuggestions([]); setSearching(false); return; }
     clearTimeout(debounceRef.current);
-    setPreview(false); // loading
-    debounceRef.current = setTimeout(async () => {
-      const info = await fetchBookInfo(title, author);
-      setPreview(info); // objeto ou null
-    }, 700);
-    return () => clearTimeout(debounceRef.current);
-  }, [title, author]);
+    setSearching(true);
+    debounceRef.current = setTimeout(function() {
+      fetchBookSuggestions(title).then(function(results) {
+        setSuggestions(results);
+        setSearching(false);
+      });
+    }, 500);
+    return function() { clearTimeout(debounceRef.current); };
+  }, [title]);
+
+  function selectSuggestion(s) {
+    setTitle(s.title);
+    setAuthor(s.author);
+    setSelCover(s.cover);
+    setSelInfo({ year: s.year, pages: s.pages, categories: s.categories });
+    setSuggestions([]);
+  }
+
+  const inputStyle = { border: "2px solid var(--ink)", borderRadius: 10, padding: "10px 12px",
+    fontFamily: "'Bricolage Grotesque',sans-serif", fontSize: 15, background: "var(--paper)",
+    width: "100%", boxSizing: "border-box", outline: "none" };
 
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>✕</button>
+      <div className="modal" style={{ maxWidth: 440 }} onClick={function(e) { e.stopPropagation(); }}>
+        <button className="modal-close" onClick={onClose}>&#x2715;</button>
         <div style={{ padding: "30px 28px 28px" }}>
           <span className="micro" style={{ color: "var(--orange)" }}>{initial ? "Editar entrada" : "Marcar quadrado"}</span>
           <h3 style={{ margin: "6px 0 18px", fontFamily: "'DM Serif Display',serif", fontStyle: "italic", fontSize: 26, lineHeight: 1.05 }}>"{challenge}"</h3>
           <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+            {/* capa */}
             <div style={{ width: 70, height: 100, flex: "none", position: "relative", borderRadius: 8, overflow: "hidden", boxShadow: "0 6px 16px -6px rgba(25,21,18,.4)" }}>
-              <MiniCover title={title || "Que livro?"} author={author || "autora"} color={color} />
+              {selCover
+                ? <img src={selCover} alt={title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                : <MiniCover title={title || "Que livro?"} author={author || "autora"} color={color} />}
             </div>
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
-              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Título do livro" autoFocus
-                style={{ border: "2px solid var(--ink)", borderRadius: 10, padding: "10px 12px", fontFamily: "'Bricolage Grotesque',sans-serif", fontSize: 15, background: "var(--paper)" }} />
-              <input value={author} onChange={e => setAuthor(e.target.value)} placeholder="Autora"
-                style={{ border: "2px solid var(--ink)", borderRadius: 10, padding: "10px 12px", fontFamily: "'Bricolage Grotesque',sans-serif", fontSize: 15, background: "var(--paper)" }} />
+            {/* campos */}
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+              <div style={{ position: "relative" }}>
+                <input value={title}
+                  onChange={function(e) { setTitle(e.target.value); setSelCover(null); setSelInfo(null); }}
+                  placeholder="Título do livro" autoFocus style={inputStyle} />
+                {searching && (
+                  <div style={{ fontFamily: "'Space Mono',monospace", fontSize: 10,
+                    color: "#aaa", marginTop: 4, paddingLeft: 2 }}>a procurar…</div>
+                )}
+                {suggestions.length > 0 && (
+                  <div style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 20,
+                    background: "#fff", border: "2px solid var(--ink)", borderRadius: 12,
+                    boxShadow: "0 8px 24px rgba(25,21,18,.15)", overflow: "hidden" }}>
+                    {suggestions.map(function(s, i) {
+                      return (
+                        <button key={i}
+                          onMouseDown={function(e) { e.preventDefault(); selectSuggestion(s); }}
+                          style={{ all: "unset", display: "flex", alignItems: "center", gap: 10,
+                            padding: "10px 12px", cursor: "pointer", width: "100%", boxSizing: "border-box",
+                            borderBottom: i < suggestions.length - 1 ? "1px solid #f0ede6" : "none" }}
+                          onMouseEnter={function(e) { e.currentTarget.style.background = "#f9f7f2"; }}
+                          onMouseLeave={function(e) { e.currentTarget.style.background = "transparent"; }}>
+                          {s.cover
+                            ? <img src={s.cover} alt={s.title}
+                                style={{ width: 28, height: 40, objectFit: "cover", borderRadius: 3, flexShrink: 0 }} />
+                            : <div style={{ width: 28, height: 40, background: color, borderRadius: 3, flexShrink: 0 }} />}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 600,
+                              fontSize: 13, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.title}</div>
+                            <div style={{ fontFamily: "'Space Mono',monospace", fontSize: 10, color: "#8a8270", marginTop: 2 }}>
+                              {s.author}{s.year ? " · " + s.year : ""}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              <input value={author} onChange={function(e) { setAuthor(e.target.value); }}
+                placeholder="Autora" style={inputStyle} />
             </div>
           </div>
-          {/* Preview Google Books */}
-          {preview === false && (
-            <p className="micro" style={{ color: "#aaa", marginTop: 10 }}>a buscar o livro…</p>
-          )}
-          {preview && (preview.year || preview.categories.length > 0 || preview.pages) && (
+          {/* Info do livro selecionado */}
+          {selInfo && (selInfo.year || selInfo.pages || (selInfo.categories && selInfo.categories.length > 0)) && (
             <div style={{ marginTop: 10, padding: "10px 12px", background: "#f6f2e7",
               borderRadius: 10, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-              <span className="micro">✓ encontrado:</span>
-              {preview.year && <span style={{ fontFamily: "'Space Mono',monospace", fontSize: 11,
-                padding: "2px 7px", background: "#fff", border: "1px solid #d4cfc2", borderRadius: 20, color: "#5a5248" }}>{preview.year}</span>}
-              {preview.pages && <span style={{ fontFamily: "'Space Mono',monospace", fontSize: 11,
-                padding: "2px 7px", background: "#fff", border: "1px solid #d4cfc2", borderRadius: 20, color: "#5a5248" }}>{preview.pages} pág.</span>}
-              {preview.categories.slice(0, 1).map(c => (
+              <span className="micro">&#x2713; selecionado:</span>
+              {selInfo.year && <span style={{ fontFamily: "'Space Mono',monospace", fontSize: 11,
+                padding: "2px 7px", background: "#fff", border: "1px solid #d4cfc2", borderRadius: 20, color: "#5a5248" }}>{selInfo.year}</span>}
+              {selInfo.pages && <span style={{ fontFamily: "'Space Mono',monospace", fontSize: 11,
+                padding: "2px 7px", background: "#fff", border: "1px solid #d4cfc2", borderRadius: 20, color: "#5a5248" }}>{selInfo.pages} p&#xe1;g.</span>}
+              {selInfo.categories && selInfo.categories.slice(0, 1).map(function(c) { return (
                 <span key={c} style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 600,
                   fontSize: 11, padding: "2px 7px", background: "#c2e84f", borderRadius: 20, color: "#191512" }}>{c}</span>
-              ))}
+              ); })}
             </div>
           )}
           <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
             <button className="btn btn-primary" style={{ padding: "11px 22px", fontSize: 14 }}
-              onClick={() => { if (title.trim()) onSave({ title: title.trim(), author: author.trim() || "—", color }); }}>
+              onClick={function() { if (title.trim()) onSave({ title: title.trim(), author: author.trim() || "—", color }); }}>
               {initial ? "Guardar ✓" : "Marcar ✓"}</button>
             <button className="btn btn-ghost" style={{ padding: "11px 22px", fontSize: 14 }} onClick={onClose}>Cancelar</button>
           </div>

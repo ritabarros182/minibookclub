@@ -100,7 +100,7 @@ a{color:inherit;}
 .year-tab.is-on{background:var(--ink);color:var(--lime);}
 .estante-frame{border:3px solid var(--ink);border-radius:10px;background:var(--paper);
   box-shadow:8px 10px 0 rgba(25,21,18,.12);padding:clamp(20px,3vw,40px) clamp(16px,3vw,40px) 0;}
-.shelf{display:flex;align-items:flex-end;justify-content:flex-start;gap:clamp(5px,1vw,11px);
+.shelf{display:flex;align-items:flex-end;justify-content:center;gap:clamp(5px,1vw,11px);
   min-height:250px;overflow-x:auto;padding-bottom:8px;padding-right:24px;
   scrollbar-width:thin;scrollbar-color:var(--ink) rgba(25,21,18,0.08);}
 .shelf::-webkit-scrollbar{height:6px;}

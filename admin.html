@@ -353,7 +353,8 @@ function EditBookForm({ books, meetings, onDone, initialMeetingId }) {
       const r1 = await sb('books?id=eq.' + bookId, {
         method: 'PATCH',
         headers: { ...H(), Prefer: 'return=minimal' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ title: form.title, author: form.author, synopsis: form.synopsis,
+          cover_url: form.cover_url, spine_color: form.spine_color }),
       });
       if (!r1.ok) { const t = await r1.text(); throw new Error('Erro ao guardar livro: ' + r1.status + ' — ' + t); }
 

@@ -432,20 +432,22 @@ function PerfilPage() {
   const [statYear, setStatYear] = React.useState("2026");
 
   function computeStatsYear(name, yr) {
-    var books = yr === "2025" ? MBC_BOOKS_2025 : MBC_BOOKS;
+    var books = yr === "2025" ? (typeof MBC_BOOKS_2025 !== "undefined" ? MBC_BOOKS_2025 : []) : (typeof MBC_BOOKS !== "undefined" ? MBC_BOOKS : []);
+    var revs = (typeof MBC_REVIEWS !== "undefined") ? MBC_REVIEWS : {};
+    var picks = (typeof PICKERS !== "undefined") ? PICKERS : {};
     var nonUp = books.filter(function(b) { return !b.upcoming; });
     var revd = nonUp.filter(function(b) {
-      var rs = MBC_REVIEWS[b.t];
+      var rs = revs[b.t];
       return rs && rs.find(function(r) { return r.by === name; });
     });
     var ratings = revd.map(function(b) {
-      var r = MBC_REVIEWS[b.t].find(function(r) { return r.by === name; });
+      var r = revs[b.t].find(function(r) { return r.by === name; });
       return r.r;
     });
     var avg = ratings.length
       ? (ratings.reduce(function(a, v) { return a + v; }, 0) / ratings.length).toFixed(1)
       : "0.0";
-    var pkCount = books.filter(function(b) { return PICKERS[b.m] === name; }).length;
+    var pkCount = books.filter(function(b) { return picks[b.m] === name; }).length;
     return { avg: avg, read: revd.length, totalClub: nonUp.length,
       reviews: revd.length, picks: pkCount, recs: recsBy(name).length, style: "" };
   }
