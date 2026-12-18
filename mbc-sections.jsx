@@ -255,18 +255,31 @@ function EstanteFull() {
 
       <section className="section" style={{ paddingTop: 18 }}>
         {/* Uma prateleira por ano */}
-        {groups.map(function(g) {
-          var revealed = g.books.filter(function(b) { return !b.upcoming; });
-          var rc = revealed.filter(function(b) { return (MBC_REVIEWS[b.t] || []).length > 0; }).length;
-          return (
-            <div key={"shelf" + g.y} style={{ marginBottom: 28 }}>
-              {showYearTitles && <h3 className="year-title">{g.y}</h3>}
-              <div className="estante-frame">
+        <div className="estante-frame">
+          {groups.map(function(g) {
+            var revealed = g.books.filter(function(b) { return !b.upcoming; });
+            var rc = revealed.filter(function(b) { return (MBC_REVIEWS[b.t] || []).length > 0; }).length;
+            return (
+              <div key={"shelf" + g.y}>
+                {showYearTitles && <h3 className="year-title" style={{ marginBottom: 6 }}>{g.y}</h3>}
                 <div className="shelf">
-                  {revealed.map(function(b, i) {
+                  {g.books.map(function(b, i) {
+                    var hh = (isMob ? 140 : 200) + ((i * 7) % 5) * (isMob ? 8 : 12);
+                    if (b.upcoming) {
+                      return (
+                        <div key={(b.year || '26') + b.m} className="spine" style={{
+                          width: 32, height: hh, background: "#d4cfc2", opacity: 0.3,
+                          borderRadius: "3px 3px 1px 1px", flexShrink: 0,
+                          display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)",
+                            fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 700,
+                            fontSize: 10, color: "#5a5248", letterSpacing: "0.1em",
+                            textTransform: "uppercase" }}>{b.mf}</span>
+                        </div>
+                      );
+                    }
                     return (
-                      <Spine key={(b.year || '26') + b.m} book={b}
-                        h={(isMob ? 140 : 200) + ((i * 7) % 5) * (isMob ? 8 : 12)}
+                      <Spine key={(b.year || '26') + b.m} book={b} h={hh}
                         lean={b.current ? -6 : 0}
                         onClick={() => setSel(b)} />
                     );
@@ -279,9 +292,9 @@ function EstanteFull() {
                   </span>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
 
         {/* Galeria de capas, também separada por ano */}
         {groups.map(function(g) {

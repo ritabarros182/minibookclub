@@ -99,63 +99,74 @@ const sb = (path, opts = {}) =>
 
 const MEMBERS = ['Rita','Catarina V.','Cláudia','Filipa','Daniela','Juliana','Elizabete','Luísa','Beatriz','Carolina','Catarina S.','Maria','Marta','Nádia'];
 
-// ── Pesquisa Google Books ────────────────────────────────────────────────────
+// ── Pesquisa de livros (Open Library) com sugestões ao escrever ─────────────
 function BookSearch({ onSelect }) {
   const [search, setSearch]   = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
+  const debRef = useRef(null);
 
-  async function doSearch() {
-    if (!search.trim()) return;
-    setLoading(true); setResults([]);
-    try {
-      const res = await fetch('https://www.googleapis.com/books/v1/volumes?q=' +
-        encodeURIComponent(search) + '&maxResults=6&key=' + GOOGLE_BOOKS_KEY);
-      const data = await res.json();
-      setResults((data.items || []).map(item => ({
-        gid:      item.id,
-        title:    item.volumeInfo.title,
-        author:   (item.volumeInfo.authors || []).join(', '),
-        synopsis: item.volumeInfo.description?.replace(/<[^>]+>/g, '').slice(0, 600) || '',
-        cover:    item.volumeInfo.imageLinks?.thumbnail?.replace('http:','https:') || null,
-        genre:    (item.volumeInfo.categories || [])[0] || '',
-        pages:    item.volumeInfo.pageCount || null,
-        year:     item.volumeInfo.publishedDate?.slice(0, 4) || null,
-      })));
-    } catch(e) { console.error(e); }
-    setLoading(false);
-  }
+  useEffect(() => {
+    if (selected || search.trim().length < 3) { setResults([]); setLoading(false); return; }
+    clearTimeout(debRef.current);
+    setLoading(true);
+    debRef.current = setTimeout(() => {
+      fetchBookSuggestions(search.trim()).then(list => {
+        setResults(list.map(r => ({
+          gid:      r.title + '|' + r.author,
+          title:    r.title,
+          author:   r.author,
+          synopsis: '',
+          cover:    r.cover,
+          genre:    (r.categories || [])[0] || '',
+          pages:    r.pages,
+          year:     r.year,
+        })));
+        setLoading(false);
+      });
+    }, 500);
+    return () => clearTimeout(debRef.current);
+  }, [search, selected]);
 
-  function pick(r) {
+  async function pick(r) {
     setSelected(r);
+    setResults([]);
+    setSearch(r.title);
     onSelect(r);
+    // tenta completar sinopse (e capa, se faltar) via Google Books; se falhar, segue sem
+    try {
+      const info = await fetchBookInfo(r.title, r.author);
+      if (info) {
+        const full = Object.assign({}, r, {
+          synopsis: info.description ? info.description.slice(0, 600) : r.synopsis,
+          cover:    r.cover || info.cover || null,
+        });
+        setSelected(full);
+        onSelect(full);
+      }
+    } catch(e) { console.warn(e); }
   }
 
   return (
     <div>
       <div className="form-row">
-        <label>Pesquisar livro no Google Books</label>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input value={search} onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && doSearch()}
-            placeholder="título ou autora…" style={{ flex: 1 }} />
-          <button className="btn-ghost" onClick={doSearch} disabled={loading}>
-            {loading ? '…' : 'Pesquisar'}
-          </button>
-        </div>
+        <label>Pesquisar livro</label>
+        <input value={search}
+          onChange={e => { setSearch(e.target.value); setSelected(null); onSelect(null); }}
+          placeholder="escreve o título…" />
+        {loading && <span style={{ fontFamily: "'Space Mono',monospace", fontSize: 11, color: '#8a8270' }}>a procurar…</span>}
       </div>
 
       {results.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
           {results.map((r, i) => (
-            <div key={i} className={'result-card' + (selected?.gid === r.gid ? ' selected' : '')}
-              onClick={() => pick(r)}>
+            <div key={i} className="result-card" onClick={() => pick(r)}>
               {r.cover && <img src={r.cover} alt="" style={{ width: 44, height: 64, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />}
               <div>
                 <div style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 700, fontSize: 15 }}>{r.title}</div>
                 <div style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontSize: 13, color: '#8a8270' }}>{r.author}</div>
-                {r.year && <div style={{ fontFamily: "'Space Mono',monospace", fontSize: 11, color: '#aaa5aa', marginTop: 2 }}>{r.year}{r.pages ? ` · ${r.pages} pág.` : ''}</div>}
+                {r.year && <div style={{ fontFamily: "'Space Mono',monospace", fontSize: 11, color: '#aaa5aa', marginTop: 2 }}>{r.year}{r.pages ? ' · ' + r.pages + ' pág.' : ''}</div>}
               </div>
             </div>
           ))}
@@ -206,8 +217,8 @@ function BookForm({ meetings, books, onDone }) {
               title:       newBook.title,
               author:      newBook.author,
               synopsis:    newBook.synopsis,
-              cover_url:   newBook.cover,
               genre:       newBook.genre || null,
+              cover_url:   newBook.cover,
               spine_color: spineColor,
               spine_fg:    '#f6f2e7',
             }),
@@ -354,7 +365,7 @@ function EditBookForm({ books, meetings, onDone, initialMeetingId }) {
         method: 'PATCH',
         headers: { ...H(), Prefer: 'return=minimal' },
         body: JSON.stringify({ title: form.title, author: form.author, synopsis: form.synopsis,
-          cover_url: form.cover_url, spine_color: form.spine_color }),
+          cover_url: form.cover_url, genre: form.genre || null, spine_color: form.spine_color }),
       });
       if (!r1.ok) { const t = await r1.text(); throw new Error('Erro ao guardar livro: ' + r1.status + ' — ' + t); }
 
