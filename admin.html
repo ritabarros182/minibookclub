@@ -177,8 +177,8 @@ function BookSearch({ onSelect }) {
 }
 
 // ── Adicionar / editar livro do mês ─────────────────────────────────────────
-function BookForm({ meetings, books, onDone }) {
-  const [meetingId, setMeetingId]   = useState('');
+function BookForm({ meetings, books, onDone, initialMeetingId }) {
+  const [meetingId, setMeetingId]   = useState(initialMeetingId || '');
   const [newBook, setNewBook]       = useState(null);   // livro novo da pesquisa
   const [replacing, setReplacing]   = useState(false);  // modo substituição
   const [picker, setPicker]         = useState('');
@@ -623,12 +623,14 @@ function MeetingsList({ meetings, books, onDone }) {
                   fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 600, fontSize: 12,
                   background: isEditing ? '#191512' : '#fff', color: isEditing ? '#f6f2e7' : '#5a5248',
                   border: '1.5px solid ' + (isEditing ? '#191512' : '#d4cfc2'), transition: 'all 0.15s', whiteSpace: 'nowrap' }}>
-                {isEditing ? '✕ Fechar' : '✏️ Editar'}
+                {isEditing ? '✕ Fechar' : (m.book_id ? '✏️ Editar' : '+ Adicionar livro')}
               </button>
             </div>
             {isEditing && (
               <div style={{ background: '#fff', border: '1.5px solid #e8e4d8', borderRadius: 12, padding: 20, marginTop: 4 }}>
-                <EditBookForm books={books} meetings={meetings} initialMeetingId={m.id} onDone={() => { setEditingId(null); onDone(); }} />
+                {m.book_id
+                  ? <EditBookForm books={books} meetings={meetings} initialMeetingId={m.id} onDone={() => { setEditingId(null); onDone(); }} />
+                  : <BookForm books={books} meetings={meetings} initialMeetingId={m.id} onDone={() => { setEditingId(null); onDone(); }} />}
               </div>
             )}
           </div>
