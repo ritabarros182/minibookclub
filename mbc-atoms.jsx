@@ -53,12 +53,25 @@ const MBC_GIRLS = [
 
 /* ----------------------------------------------------------- ATOMS */
 
+// true quando a largura da janela <= bp (default 700)
+function useIsMobile(bp) {
+  var lim = bp || 700;
+  var st = React.useState(typeof window !== "undefined" && window.innerWidth <= lim);
+  var m = st[0], setM = st[1];
+  React.useEffect(function() {
+    function on() { setM(window.innerWidth <= lim); }
+    window.addEventListener("resize", on);
+    return function() { window.removeEventListener("resize", on); };
+  }, [lim]);
+  return m;
+}
+
 // Colorful book spine with vertical type (ref: JZA shelf)
 function Spine({ book, h = 230, onClick, lean = 0 }) {
   const w = 30 + (book.t.length % 4) * 5;
   const [hover, setHover] = React.useState(false);
   return (
-    <button onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+    <button className="spine" onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       title={book.t + ' — ' + book.a}
       style={{ all: "unset", cursor: "pointer", width: w, height: h, background: book.bg,
         color: book.fg, position: "relative", flex: "none", borderRadius: "3px 3px 1px 1px",
@@ -221,6 +234,30 @@ function MemberAvatar({ name, size = 32, border = "2.5px solid #f6f2e7", marginL
       </div>;
 }
 
+// Foto de membro em formato polaroid com fita-cola na cor da pessoa
+function PolaroidPhoto({ name, w = 100, rot = -3, style = {} }) {
+  const g = (typeof MBC_GIRLS !== "undefined" && MBC_GIRLS.find(x => x.name === name)) || { color: "#191512" };
+  const pad = Math.max(5, Math.round(w * 0.07));
+  const inner = w - pad * 2;
+  return (
+    <div style={{ position: "relative", width: w, flex: "none", background: "#fff",
+      padding: pad + "px " + pad + "px " + Math.round(pad * 3.2) + "px",
+      transform: 'rotate(' + rot + 'deg)', border: "1.5px solid #191512",
+      boxShadow: "3px 4px 0 rgba(25,21,18,0.16)", boxSizing: "border-box", ...style }}>
+      <Tape w={Math.round(w * 0.55)} rot={rot > 0 ? -5 : 5} color={g.color + "bb"}
+        style={{ position: "absolute", top: -Math.round(w * 0.1), left: "50%",
+          marginLeft: -Math.round(w * 0.275), zIndex: 2 }} />
+      {g.photoUrl
+        ? <img src={g.photoUrl} alt={name}
+            style={{ width: inner, height: inner, objectFit: "cover", display: "block", background: "#eee" }} />
+        : <div style={{ width: inner, height: inner, background: g.color, display: "flex",
+            alignItems: "center", justifyContent: "center", color: "#fff",
+            fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 800,
+            fontSize: Math.round(inner * 0.42) }}>{name[0]}</div>}
+    </div>
+  );
+}
+
 // overlapping member avatars
 function Avatars({ size = 32, max = 5 }) {
   return (
@@ -233,4 +270,4 @@ function Avatars({ size = 32, max = 5 }) {
 }
 
 Object.assign(window, { PAL, MBC_BOOKS, MBC_GIRLS,
-  Spine, Poster, Pill, Sparkle, Cherry, BookIcon, Arrow, Squiggle, Tape, Avatars, MemberAvatar });
+  useIsMobile, PolaroidPhoto, Spine, Poster, Pill, Sparkle, Cherry, BookIcon, Arrow, Squiggle, Tape, Avatars, MemberAvatar });

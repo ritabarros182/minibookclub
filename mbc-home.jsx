@@ -12,6 +12,7 @@ function Hero() {
   const [gbInfo, setGbInfo]       = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [extra, setExtra]         = useState(loadExtra);
+  const isMob = useIsMobile(900);
 
   // Buscar capa + género na API
   useEffect(() => {
@@ -93,37 +94,52 @@ function Hero() {
 
           <div className="cta-row">
             <button className="btn btn-primary" onClick={() => setModalOpen(true)}>
-              Ver na estante &amp; reviews
+              {myReview ? "Editar a minha review" : "Deixar review"}
             </button>
-            {!myReview && (
-              <button className="btn btn-ghost" onClick={() => setModalOpen(true)}>
-                Deixa a tua review
-              </button>
-            )}
+            <button className="btn btn-ghost btn-soft" onClick={() => setModalOpen(true)}>
+              Saber mais
+            </button>
           </div>
         </div>
 
         <div className="hero-art">
-          <Tape w={120} rot={-8} color="rgba(45,111,224,0.55)"
-            style={{ position: "absolute", top: -14, left: "32%", zIndex: 3 }} />
+          {!isMob && <Tape w={120} rot={-8} color="rgba(45,111,224,0.55)"
+            style={{ position: "absolute", top: -14, left: "32%", zIndex: 3 }} />}
           <button onClick={() => setModalOpen(true)}
             style={{ all: "unset", cursor: "pointer", display: "block" }}>
-            <Poster book={bookWithCover} w={290} rot={-4} />
+            <Poster book={bookWithCover} w={isMob ? 170 : 290} rot={-4} />
           </button>
-          {picker && (
-            <Pill bg="#c2e84f" fg="#191512" font="grotesk" size={13} rot={6}
-              style={{ position: "absolute", top: 20, right: -18, zIndex: 4 }}>
-              {picker}
-            </Pill>
+          {isMob ? (
+            <div className="hero-tags">
+              {picker && (
+                <Pill bg="#c2e84f" fg="#191512" font="grotesk" size={12} rot={3}>
+                  {picker}
+                </Pill>
+              )}
+              {genre && (
+                <Pill bg="#8b5cf6" fg="#f6f2e7" font="mono" size={9} rot={-3}>
+                  ★ {genre}
+                </Pill>
+              )}
+            </div>
+          ) : (
+            <React.Fragment>
+              {picker && (
+                <Pill bg="#c2e84f" fg="#191512" font="grotesk" size={13} rot={6}
+                  style={{ position: "absolute", top: 20, right: -18, zIndex: 4 }}>
+                  {picker}
+                </Pill>
+              )}
+              {genre && (
+                <Pill bg="#8b5cf6" fg="#f6f2e7" font="mono" size={10} rot={-5}
+                  style={{ position: "absolute", bottom: 54, left: -34, zIndex: 4 }}>
+                  ★ {genre}
+                </Pill>
+              )}
+              <Sparkle size={34} color="#e8362a" style={{ position: "absolute", bottom: 14, right: 6 }} />
+              <Arrow w={86} color="#191512" flip style={{ position: "absolute", bottom: -10, right: "30%" }} />
+            </React.Fragment>
           )}
-          {genre && (
-            <Pill bg="#8b5cf6" fg="#f6f2e7" font="mono" size={10} rot={-5}
-              style={{ position: "absolute", bottom: 54, left: -34, zIndex: 4 }}>
-              ★ {genre}
-            </Pill>
-          )}
-          <Sparkle size={34} color="#e8362a" style={{ position: "absolute", bottom: 14, right: 6 }} />
-          <Arrow w={86} color="#191512" flip style={{ position: "absolute", bottom: -10, right: "30%" }} />
         </div>
       </section>
 
@@ -251,6 +267,7 @@ function ProximoEncontro() {
 function EstantePeek() {
   const [sel, setSel]     = useState(null);
   const [extra, setExtra] = useState(loadExtra);
+  const isMobShelf = useIsMobile(700);
 
   const save = (title, review) => {
     setExtra(e => {
@@ -277,11 +294,11 @@ function EstantePeek() {
       <div className="estante-frame">
         <div className="shelf">
           {MBC_BOOKS.map((b, i) => {
-            const h = 180 + ((i * 7) % 5) * 12;
+            const h = (isMobShelf ? 130 : 180) + ((i * 7) % 5) * (isMobShelf ? 8 : 12);
             if (b.upcoming) {
               // Lombada fantasma com nome do mês
               return (
-                <div key={b.m} style={{
+                <div key={b.m} className="spine" style={{
                   width: 32, height: h, background: "#d4cfc2", opacity: 0.3,
                   borderRadius: "3px 3px 1px 1px", flexShrink: 0,
                   display: "flex", alignItems: "center", justifyContent: "center",

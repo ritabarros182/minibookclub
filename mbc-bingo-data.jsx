@@ -78,17 +78,39 @@ function LineBadges({ bools, color = "#1f6b3b", size = "sm" }) {
   );
 }
 
+/** Devolve os índices dos squares que fazem parte de linhas completas.
+ *  Se já é BINGO (todos marcados), devolve [] para não destacar individualmente. */
+function getCompletedLineSquares(bools) {
+  if (bools.every(Boolean)) return [];
+  var highlighted = {};
+  var allLines = BINGO_LINES.rows.concat(BINGO_LINES.cols).concat(BINGO_LINES.diags);
+  allLines.forEach(function(line) {
+    if (line.every(function(i) { return bools[i]; })) {
+      line.forEach(function(i) { highlighted[i] = true; });
+    }
+  });
+  return Object.keys(highlighted).map(Number);
+}
+
 // 3x3 mini progress grid (evolution + profile views)
-function MiniGrid({ bools, color = "#1f6b3b", size = 16, gap = 4 }) {
+function MiniGrid({ bools, color, size, gap, highlightSquares }) {
+  color = color || "#1f6b3b"; size = size || 16; gap = gap || 4;
+  var hl = highlightSquares || [];
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, " + size + "px)", gap }}>
-      {bools.map((b, i) => (
-        <div key={i} style={{ width: size, height: size, borderRadius: 4,
-          background: b ? color : "#e3ddca",
-          boxShadow: b ? "inset 0 0 0 1.5px rgba(0,0,0,0.18)" : "none",
-          display: "grid", placeItems: "center", color: "#fff", fontSize: size * 0.6, fontWeight: 800 }}>
-          {b ? "✓" : ""}</div>
-      ))}
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, " + size + "px)", gap: gap }}>
+      {bools.map(function(b, i) {
+        var isHl = b && hl.indexOf(i) !== -1;
+        return (
+          <div key={i} style={{ width: size, height: size, borderRadius: 4,
+            background: b ? (isHl ? "#c2e84f" : color) : "#e3ddca",
+            boxShadow: b ? "inset 0 0 0 1.5px rgba(0,0,0,0.18)" : "none",
+            display: "grid", placeItems: "center",
+            color: isHl ? "#191512" : "#fff",
+            fontSize: size * 0.6, fontWeight: 800 }}>
+            {b ? "✓" : ""}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -109,4 +131,5 @@ function MiniCover({ title, author, color }) {
 }
 
 Object.assign(window, { SEASONS, BINGO_COLORS, bingoKey, getMyMarks, marksToBools,
-  getMemberMarks, countMarks, hashStr, MiniGrid, MiniCover, bingoLines, LineBadges });
+  getMemberMarks, countMarks, hashStr, MiniGrid, MiniCover, bingoLines, LineBadges,
+  getCompletedLineSquares });

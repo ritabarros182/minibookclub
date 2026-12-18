@@ -9,12 +9,11 @@ async function loadMBCData() {
 
   try {
     // Fetch tudo em paralelo
-    const [members, books, meetings, reviews, recs, seasons, entries] = await Promise.all([
+    const [members, books, meetings, reviews, seasons, entries] = await Promise.all([
       sb('member_pins?select=name,color,style,photo_url,preferred_genres,display_name,birthday&order=name'),
       sb('books?select=*&order=created_at'),
       sb('meetings?select=*&order=year.desc,sort_order.asc'),
       sb('reviews?select=*'),
-      sb('recommendations?select=*&order=created_at'),
       sb('bingo_seasons?select=*&year=eq.2026&order=id'),
       sb('bingo_entries?select=*'),
     ]);
@@ -99,18 +98,6 @@ async function loadMBCData() {
     // ── SYN (sinopses) ────────────────────────────────────
     window.SYN = {};
     books.forEach(b => { if (b.synopsis) window.SYN[b.title] = b.synopsis; });
-
-    // ── ALL_RECS ──────────────────────────────────────────
-    window.ALL_RECS = recs.map(r => ({
-      id:    r.id,
-      by:    r.member_name,
-      t:     r.book_title,
-      a:     r.author || '',
-      genre: r.genre  || '',
-      bg:    r.spine_color || '#191512',
-      fg:    r.spine_fg    || '#f6f2e7',
-      q:     r.quote  || '',
-    }));
 
     // ── SEASONS (Bingo) ───────────────────────────────────
     var _seenIds = {};
@@ -234,34 +221,8 @@ async function uploadMeetingPhoto(meetingId, file) {
   return publicUrl;
 }
 
-// Adicionar uma recomendação ao Supabase (devolve objeto rec normalizado ou null)
-async function addRecommendation({ member_name, book_title, author, genre, quote, spine_color }) {
-  const H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY,
-              'Content-Type': 'application/json', Prefer: 'return=representation' };
-  try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/recommendations', {
-      method: 'POST', headers: H,
-      body: JSON.stringify({ member_name, book_title, author: author || '', genre: genre || '',
-                             quote: quote || '', spine_color: spine_color || '#191512' }),
-    });
-    const data = await res.json();
-    const r = data[0];
-    if (!r) return null;
-    return { id: r.id, by: r.member_name, t: r.book_title, a: r.author || '',
-             genre: r.genre || '', bg: r.spine_color || '#191512', fg: r.spine_fg || '#f6f2e7', q: r.quote || '' };
-  } catch(e) { console.error('addRecommendation', e); return null; }
-}
-
-// Remover uma recomendação pelo id
-async function removeRecommendation(id) {
-  const H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY };
-  try {
-    await fetch(SUPABASE_URL + '/rest/v1/recommendations?id=eq.' + id, { method: 'DELETE', headers: H });
-  } catch(e) { console.error('removeRecommendation', e); }
-}
-
 // Iniciar carregamento imediatamente
 loadMBCData();
 
 Object.assign(window, { loadMBCData, saveBingoEntry, removeBingoEntry, toggleAttendance, getAttendance,
-  uploadMeetingPhoto, addRecommendation, removeRecommendation });
+  uploadMeetingPhoto });

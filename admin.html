@@ -627,59 +627,6 @@ function MeetingsList({ meetings, books, onDone }) {
   );
 }
 
-// ── Gestão de Recomendações ──────────────────────────────────────────────────
-function RecsAdmin() {
-  const [recs, setRecs]     = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [msg, setMsg]       = useState('');
-
-  useEffect(() => {
-    sb('recommendations?order=created_at.desc')
-      .then(r => r.json())
-      .then(data => { setRecs(data); setLoading(false); });
-  }, []);
-
-  async function handleDelete(id) {
-    await fetch(SUPABASE_URL + '/rest/v1/recommendations?id=eq.' + id, {
-      method: 'DELETE', headers: H(),
-    });
-    setRecs(prev => prev.filter(r => r.id !== id));
-    setMsg('✓ Removida');
-    setTimeout(() => setMsg(''), 2000);
-  }
-
-  if (loading) return <p style={{ fontFamily: "'Bricolage Grotesque',sans-serif", color: '#8a8270' }}>A carregar…</p>;
-
-  return (
-    <div>
-      {msg && <p className={msg.startsWith('✓') ? 'success-msg' : 'error-msg'} style={{ marginBottom: 12 }}>{msg}</p>}
-      {recs.length === 0 && <p style={{ fontFamily: "'Bricolage Grotesque',sans-serif", color: '#8a8270' }}>Sem recomendações.</p>}
-      {recs.map(r => (
-        <div key={r.id} className="meeting-row">
-          <div style={{ flex: 1 }}>
-            <div className="meeting-book">{r.book_title}</div>
-            <div style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontSize: 12, color: '#8a8270' }}>
-              {r.author} · por <strong>{r.member_name}</strong>
-              {r.genre ? ` · ${r.genre}` : ''}
-            </div>
-            {r.quote && <div style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontSize: 13, color: '#5a5248', marginTop: 2, fontStyle: 'italic' }}>
-              "{r.quote}"
-            </div>}
-          </div>
-          <button onClick={() => handleDelete(r.id)}
-            style={{ all: 'unset', cursor: 'pointer', padding: '6px 14px', borderRadius: 8,
-              background: '#fff0f0', color: '#e8362a', fontFamily: "'Bricolage Grotesque',sans-serif",
-              fontWeight: 600, fontSize: 13, border: '1.5px solid #f4b5b0', transition: 'all 0.15s' }}
-            onMouseEnter={e => e.currentTarget.style.background = '#fee'}
-            onMouseLeave={e => e.currentTarget.style.background = '#fff0f0'}>
-            Remover
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ── App principal ────────────────────────────────────────────────────────────
 function AdminApp() {
   const [meetings, setMeetings] = useState([]);
@@ -699,7 +646,6 @@ function AdminApp() {
     ['livro',    '📚 Livro do mês'],
     ['encontro', '📅 Encontro'],
     ['lista',    '📋 Todos os meses'],
-    ['recs',     '💬 Recomendações'],
   ];
 
   return (
@@ -747,13 +693,6 @@ function AdminApp() {
           <div className="admin-section">
             <h2>Todos os meses</h2>
             <MeetingsList meetings={meetings} books={books} onDone={refresh} />
-          </div>
-        )}
-
-        {tab === 'recs' && (
-          <div className="admin-section">
-            <h2>Recomendações</h2>
-            <RecsAdmin />
           </div>
         )}
       </div>

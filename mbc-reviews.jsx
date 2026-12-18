@@ -1,4 +1,4 @@
-// mbc-reviews.jsx — reviews (title + body), pickers, recommendations, synopses, member stats
+// mbc-reviews.jsx — reviews (title + body), pickers, synopses, member stats
 // Loaded after mbc-atoms + mbc-chrome (needs MBC_BOOKS, MBC_GIRLS, ME)
 
 // Quem escolheu o livro de cada mês — 2026
@@ -46,18 +46,6 @@ const MBC_REVIEWS = {
   "Ninth House":           [],
 };
 
-const ALL_RECS = [
-  { by:"Rita",        t:"Stoner",                        a:"John Williams",   genre:"Romance literário", bg:"#2d6fe0", fg:"#f6f2e7", q:"chorei do início ao fim." },
-  { by:"Catarina V.", t:"Vê com os Olhos Fechados",      a:"Tana French",     genre:"Thriller",          bg:"#1f6b3b", fg:"#f6f2e7", q:"não adivinhei o final." },
-  { by:"Cláudia",     t:"Sapiens",                       a:"Y. N. Harari",    genre:"Não-ficção",        bg:"#6e4a2f", fg:"#f6f2e7", q:"mudou-me a cabeça." },
-  { by:"Juliana",     t:"Mrs. Dalloway",                 a:"Virginia Woolf",  genre:"Clássico",          bg:"#0e3a5e", fg:"#f6f2e7", q:"um dia inteiro numa frase." },
-  { by:"Beatriz",     t:"A Casa dos Espíritos",          a:"Isabel Allende",  genre:"Realismo mágico",   bg:"#8b5cf6", fg:"#f6f2e7", q:"realismo mágico no auge." },
-  { by:"Carolina",    t:"Nunca Me Deixes",               a:"Kazuo Ishiguro",  genre:"Ficção científica", bg:"#e8362a", fg:"#f6f2e7", q:"devastador e perfeito." },
-  { by:"Filipa",      t:"O Nome do Vento",               a:"Patrick Rothfuss",genre:"Fantasia",          bg:"#c2386b", fg:"#f6f2e7", q:"queria viver lá dentro." },
-  { by:"Rita",        t:"A Insustentável Leveza do Ser", a:"Milan Kundera",   genre:"Romance literário", bg:"#ff5e2e", fg:"#f6f2e7", q:"nunca mais fui a mesma." },
-  { by:"Maria",       t:"Memórias de Adriano",           a:"M. Yourcenar",    genre:"Histórico",         bg:"#5b6e1f", fg:"#f6f2e7", q:"história como poesia." },
-];
-
 function clubAvg(title) {
   const rs = MBC_REVIEWS[title];
   if (!rs || !rs.length) return null;
@@ -68,8 +56,11 @@ function reviewsBy(name) {
   Object.keys(MBC_REVIEWS).forEach(title => {
     const mine = MBC_REVIEWS[title].find(x => x.by === name);
     if (mine) {
-      const book = MBC_BOOKS.find(b => b.t === title);
-      out.push({ title, author: book ? book.a : "", month: book ? book.m : "", r: mine.r, t: mine.t, more: mine.more,
+      const book = MBC_BOOKS.find(b => b.t === title) || (window.MBC_BOOKS_2025 || []).find(b => b.t === title);
+      var yr = book && book.year ? String(book.year) : "2026";
+      if (yr.length === 2) yr = "20" + yr;
+      out.push({ title, author: book ? book.a : "", month: book ? book.m : "",
+        monthFull: book ? (book.mf || book.m) : "", year: yr, r: mine.r, t: mine.t, more: mine.more,
         bg: book ? book.bg : "#191512", fg: book ? book.fg : "#fff",
         coverUrl: book ? (book.coverUrl || book.cover_url || null) : null });
     }
@@ -77,21 +68,19 @@ function reviewsBy(name) {
   return out;
 }
 function picksBy(name) { return MBC_BOOKS.filter(b => PICKERS[b.m] === name); }
-function recsBy(name) { return ALL_RECS.filter(r => r.by === name); }
 
 function statsFor(name) {
   const g = MBC_GIRLS.find(x => x.name === name) || { clubRead: 0, avg: 0 };
   return {
     avg: g.avg.toFixed(1), read: g.clubRead,
     totalClub: MBC_BOOKS.filter(b => !b.upcoming).length,
-    reviews: reviewsBy(name).length, picks: picksBy(name).length, recs: recsBy(name).length, style: g.style,
+    reviews: reviewsBy(name).length, picks: picksBy(name).length, style: g.style,
   };
 }
 
-const MY_RECS = recsBy(ME.name);
 function myReviews() { return reviewsBy(ME.name); }
 function myPicks() { return picksBy(ME.name); }
 function myStats() { return statsFor(ME.name); }
 
-Object.assign(window, { MBC_REVIEWS, PICKERS, ALL_RECS, SYN, goodreadsUrl, clubAvg, reviewsBy, picksBy, recsBy,
-  statsFor, myReviews, myPicks, MY_RECS, myStats });
+Object.assign(window, { MBC_REVIEWS, PICKERS, SYN, goodreadsUrl, clubAvg, reviewsBy, picksBy,
+  statsFor, myReviews, myPicks, myStats });

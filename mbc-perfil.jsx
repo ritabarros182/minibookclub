@@ -224,7 +224,7 @@ function GenreSelector({ girl }) {
   );
 }
 
-function EditProfilePanel() {
+function EditProfilePanel({ onClose, onGenresSaved }) {
   var girl = MBC_GIRLS.find(function(g) { return g.name === ME.name; }) || ME;
 
   // Photo
@@ -267,6 +267,7 @@ function EditProfilePanel() {
 
   function toggleGenre(g) {
     setGenres(function(prev) {
+      if (!prev.includes(g) && prev.length >= 3) return prev;
       return prev.includes(g) ? prev.filter(function(x) { return x !== g; }) : prev.concat([g]);
     });
     setGenreSaved(false);
@@ -276,7 +277,10 @@ function EditProfilePanel() {
     setGenreSaving(true); setGenreSaved(false);
     var res = await updatePreferredGenres(ME.name, genres);
     setGenreSaving(false);
-    if (res.ok) setGenreSaved(true);
+    if (res.ok) {
+      setGenreSaved(true);
+      if (onGenresSaved) onGenresSaved(genres);
+    }
   }
 
   var labelStyle = { fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 600,
@@ -295,46 +299,47 @@ function EditProfilePanel() {
 
   return (
     <React.Fragment>
-      <div style={{ background: '#fff', border: '2px solid var(--ink)', borderRadius: 20,
-        overflow: 'hidden', maxWidth: 540 }}>
-
-        {/* Header com foto */}
-        <div style={{ background: ME.color, padding: '20px 24px', display: 'flex',
-          alignItems: 'center', gap: 16 }}>
-          <button onClick={function() { photoRef.current.click(); }} title="Mudar foto"
-            style={{ all: 'unset', cursor: 'pointer', position: 'relative', flexShrink: 0 }}>
-            <div style={{ width: 60, height: 60, borderRadius: '50%', overflow: 'hidden',
-              border: '3px solid rgba(255,255,255,0.55)', background: 'rgba(255,255,255,0.15)' }}>
-              {photo
-                ? <img src={photo} alt="foto"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                : <div style={{ width: '100%', height: '100%', display: 'flex',
-                    alignItems: 'center', justifyContent: 'center',
-                    fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 700,
-                    fontSize: 24, color: '#fff' }}>{ME.name[0]}</div>}
-            </div>
-            <span style={{ position: 'absolute', bottom: 0, right: 0, width: 20, height: 20,
-              background: '#191512', borderRadius: '50%', display: 'flex',
-              alignItems: 'center', justifyContent: 'center', border: '2px solid ' + ME.color }}>
-              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5">
-                <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-              </svg>
-            </span>
-          </button>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "'DM Serif Display',serif", fontStyle: 'italic',
-              fontSize: 22, color: '#fff', lineHeight: 1 }}>{dispName || ME.name}</div>
-            <div style={{ fontFamily: "'Space Mono',monospace", fontSize: 10,
-              color: 'rgba(255,255,255,0.75)', marginTop: 4, letterSpacing: '.04em' }}>
-              EDITAR PERFIL
-            </div>
+      {/* Header com foto */}
+      <div style={{ background: ME.color, padding: '20px 24px', display: 'flex',
+        alignItems: 'center', gap: 16 }}>
+        <button onClick={function() { photoRef.current.click(); }} title="Mudar foto"
+          style={{ all: 'unset', cursor: 'pointer', position: 'relative', flexShrink: 0 }}>
+          <div style={{ width: 60, height: 60, borderRadius: '50%', overflow: 'hidden',
+            border: '3px solid rgba(255,255,255,0.55)', background: 'rgba(255,255,255,0.15)' }}>
+            {photo
+              ? <img src={photo} alt="foto"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              : <div style={{ width: '100%', height: '100%', display: 'flex',
+                  alignItems: 'center', justifyContent: 'center',
+                  fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 700,
+                  fontSize: 24, color: '#fff' }}>{ME.name[0]}</div>}
           </div>
-          <input ref={photoRef} type="file" accept="image/*" onChange={handlePhoto}
-            style={{ display: 'none' }} />
+          <span style={{ position: 'absolute', bottom: 0, right: 0, width: 20, height: 20,
+            background: '#191512', borderRadius: '50%', display: 'flex',
+            alignItems: 'center', justifyContent: 'center', border: '2px solid ' + ME.color }}>
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5">
+              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+          </span>
+        </button>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontFamily: "'DM Serif Display',serif", fontStyle: 'italic',
+            fontSize: 22, color: '#fff', lineHeight: 1 }}>{dispName || ME.name}</div>
+          <div style={{ fontFamily: "'Space Mono',monospace", fontSize: 10,
+            color: 'rgba(255,255,255,0.75)', marginTop: 4, letterSpacing: '.04em' }}>
+            EDITAR PERFIL
+          </div>
         </div>
+        {onClose && (
+          <button onClick={onClose} style={{ all: 'unset', cursor: 'pointer', color: 'rgba(255,255,255,0.8)',
+            fontSize: 20, lineHeight: 1, padding: 4 }}>&#x2715;</button>
+        )}
+        <input ref={photoRef} type="file" accept="image/*" onChange={handlePhoto}
+          style={{ display: 'none' }} />
+      </div>
 
-        {/* Body */}
-        <div style={{ padding: '24px' }}>
+      {/* Body */}
+      <div style={{ padding: '24px' }}>
 
           {/* Feedback foto */}
           {(photoLoading || photoSaved) && (
@@ -376,7 +381,7 @@ function EditProfilePanel() {
             <div>
               <div style={{ fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 700,
                 fontSize: 15, color: 'var(--ink)', marginBottom: 2 }}>Generos preferidos</div>
-              <span className="micro">Aparecem no teu perfil.</span>
+              <span className="micro">Escolhe ate 3. Aparecem no teu perfil.</span>
             </div>
             <button onClick={saveGenres} disabled={genreSaving}
               style={saveBtnStyle(genreSaved, genreSaving)}>
@@ -415,7 +420,6 @@ function EditProfilePanel() {
             </button>
           </div>
 
-        </div>
       </div>
       {showPin && <ChangePinModal onClose={function() { setShowPin(false); }} />}
     </React.Fragment>
@@ -429,7 +433,19 @@ function PerfilPage() {
   const isMe = who === ME.name;
 
   const [selBingoSeason, setSelBingoSeason] = React.useState(null);
+  const [editOpen, setEditOpen] = React.useState(window.location.hash === "#editar-perfil");
+  const [displayGenres, setDisplayGenres] = React.useState((girl && girl.preferredGenres) || []);
   const [statYear, setStatYear] = React.useState("2026");
+  const [bingoYear, setBingoYear] = React.useState("2026");
+  const [revLimit, setRevLimit] = React.useState(5);
+  const isMob = useIsMobile(700);
+
+  // Abre o modal quando o menu aponta para #editar-perfil
+  React.useEffect(function() {
+    function onHash() { if (window.location.hash === "#editar-perfil") setEditOpen(true); }
+    window.addEventListener("hashchange", onHash);
+    return function() { window.removeEventListener("hashchange", onHash); };
+  }, []);
 
   function computeStatsYear(name, yr) {
     var books = yr === "2025" ? (typeof MBC_BOOKS_2025 !== "undefined" ? MBC_BOOKS_2025 : []) : (typeof MBC_BOOKS !== "undefined" ? MBC_BOOKS : []);
@@ -449,13 +465,12 @@ function PerfilPage() {
       : "0.0";
     var pkCount = books.filter(function(b) { return picks[b.m] === name; }).length;
     return { avg: avg, read: revd.length, totalClub: nonUp.length,
-      reviews: revd.length, picks: pkCount, recs: recsBy(name).length, style: "" };
+      reviews: revd.length, picks: pkCount, style: "" };
   }
 
   const s = statYear === "todos" ? statsFor(who) : computeStatsYear(who, statYear);
   const reviews = reviewsBy(who);
   const picks = picksBy(who);
-  const recs = recsBy(who);
 
   const STATS = [
     { num: s.avg + "★", label: "Média das reviews", c: "var(--orange)" },
@@ -464,6 +479,9 @@ function PerfilPage() {
     { num: s.picks, label: "Livros que escolheu", c: "var(--green)" },
   ];
 
+  const bingoSeasons = SEASONS.filter(function(se) {
+    return se.status !== "locked" && (se.year || "2026") === bingoYear;
+  });
   const bingoEyebrow = isMe ? "Os meus cartões" : "Os cartões de " + who;
   const mesesEyebrow = isMe ? "Os meus meses" : "Os meses de " + who;
   const escolhaLabel = isMe ? "a minha escolha" : "a escolha dela";
@@ -471,25 +489,20 @@ function PerfilPage() {
   return (
     <main>
       <div className="profile-hero">
-        {girl.photoUrl
-          ? <img src={girl.photoUrl} alt={who}
-              style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover",
-                border: "4px solid " + girl.color, flexShrink: 0,
-                boxShadow: "0 4px 16px rgba(25,21,18,0.18)" }} />
-          : <div className="profile-av" style={{ background: girl.color }}>{who[0]}</div>}
+        <PolaroidPhoto name={who} w={isMob ? 130 : 168} rot={-4} style={{ marginTop: 10, marginRight: 8 }} />
         <div>
           <a href="Girls.html" className="micro" style={{ textDecoration: "none", color: "var(--orange)" }}>← as girls</a>
           <h1 className="profile-name" style={{ marginTop: 6 }}>{girl.displayName || who}{isMe && <span style={{ fontFamily: "'Caveat',cursive", fontSize: "0.45em", color: "#8a8270", marginLeft: 12 }}>es tu ✦</span>}</h1>
           <p className="micro" style={{ marginTop: 6 }}>Membro desde 2024{girl.style ? ' · ' + girl.style : ''}{girl.birthday ? ' · 🎂 ' + new Date(girl.birthday + 'T12:00:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' }) : ''}</p>
-          {girl.preferredGenres && girl.preferredGenres.length > 0 && (
+          {displayGenres.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>
-              {girl.preferredGenres.map(g => (
+              {displayGenres.map(function(g) { return (
                 <span key={g} style={{ fontFamily: "'Space Mono',monospace", fontSize: 10,
                   padding: "3px 10px", borderRadius: 20, fontWeight: 700,
                   background: girl.color + "22", color: girl.color, border: "1px solid " + girl.color + "44" }}>
                   {g}
                 </span>
-              ))}
+              ); })}
             </div>
           )}
         </div>
@@ -521,42 +534,6 @@ function PerfilPage() {
         </div>
       </section>
 
-      {/* simplified bingo cards */}
-      <section className="section" style={{ paddingTop: 8 }}>
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">{bingoEyebrow}</span>
-            <h2 className="section-title">Bookish Bingo</h2>
-          </div>
-          <a href="bookish-bingo.html" className="shelf-link">ir para o bingo →</a>
-        </div>
-        <div className="evo-grid">
-          {SEASONS.filter(function(s) { return s.status !== "locked"; }).map(season => {
-            const bools = getMemberMarks(who, season);
-            const count = countMarks(bools);
-            return (
-              <div key={season.id} className="evo-card"
-                style={{ cursor: "pointer", borderTop: "4px solid " + season.color }}
-                onClick={function() { setSelBingoSeason(season); }}>
-                <div className="evo-top">
-                  <span style={{ fontSize: 20 }}>{season.icon}</span>
-                  <span className="evo-name">{season.name}</span>
-                  <span className="micro" style={{ marginLeft: "auto" }}>{season.range}</span>
-                </div>
-                <div className="evo-body">
-                  <MiniGrid bools={bools} color={season.color} size={15} gap={4} />
-                  <div className="evo-prog">
-                    {count >= 9 ? <span className="evo-bingo">BINGO 🎉</span>
-                      : <span className="evo-count">{count}<span className="micro"> / 9</span></span>}
-                    <LineBadges bools={bools} color={girl.color} />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
       {/* livros escolhidos */}
       <section className="section" style={{ paddingTop: 8 }}>
         <div className="section-head">
@@ -579,6 +556,61 @@ function PerfilPage() {
         ) : <p className="hand" style={{ fontSize: 19, color: "var(--orange)" }}>ainda não escolheu nenhum mês ✦</p>}
       </section>
 
+      {/* bingo cards simplificados */}
+      <section className="section" style={{ paddingTop: 8 }}>
+        <div className="section-head">
+          <div>
+            <span className="eyebrow">{bingoEyebrow}</span>
+            <h2 className="section-title">Bookish Bingo</h2>
+          </div>
+          <a href="bookish-bingo.html" className="shelf-link">ir para o bingo →</a>
+        </div>
+        <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
+          {["2026", "2027"].map(function(yr) {
+            var on = bingoYear === yr;
+            return (
+              <button key={yr} onClick={function() { setBingoYear(yr); }}
+                style={{ all: "unset", cursor: "pointer", padding: "5px 13px", borderRadius: 20,
+                  fontFamily: "'Space Mono',monospace", fontSize: 11, fontWeight: 700,
+                  background: on ? girl.color : "#f0ede6", color: on ? "#fff" : "#5a5248",
+                  border: "1.5px solid " + (on ? girl.color : "transparent"),
+                  transition: "all .15s" }}>
+                {yr}
+              </button>
+            );
+          })}
+        </div>
+        {bingoSeasons.length === 0 && (
+          <p className="hand" style={{ fontSize: 19, color: "var(--orange)" }}>ainda sem cartões em {bingoYear} ✦</p>
+        )}
+        <div className="evo-grid">
+          {bingoSeasons.map(function(season) {
+            var bools = getMemberMarks(who, season);
+            var count = countMarks(bools);
+            var completedSq = count >= 9 ? [] : getCompletedLineSquares(bools);
+            return (
+              <div key={season.id} className="evo-card"
+                style={{ cursor: "pointer", borderTop: "4px solid " + season.color }}
+                onClick={function() { setSelBingoSeason(season); }}>
+                <div className="evo-top">
+                  <span style={{ fontSize: 20 }}>{season.icon}</span>
+                  <span className="evo-name">{season.name}{season.status === "done" ? " 🔒" : ""}</span>
+                  <span className="micro" style={{ marginLeft: "auto" }}>{season.range}</span>
+                </div>
+                <div className="evo-body">
+                  <MiniGrid bools={bools} color={season.color} size={15} gap={4} highlightSquares={completedSq} />
+                  <div className="evo-prog">
+                    {count >= 9
+                      ? <span className="evo-bingo">BINGO 🎉</span>
+                      : <span className="evo-count">{count}<span className="micro"> / 9</span></span>}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* reviews */}
       <section className="section" style={{ paddingTop: 8 }}>
         <div className="section-head">
@@ -589,59 +621,55 @@ function PerfilPage() {
           {reviews.length > 0 && <Pill bg="#191512" fg="#c2e84f" font="mono" size={11}>média {s.avg}★</Pill>}
         </div>
         {reviews.length > 0 ? (
-          <div className="mylist">
-            {reviews.map(rv => (
-              <div key={rv.title} className="mylist-item">
-                <div style={{ flex: "none" }}><Poster book={{ t: rv.title, a: rv.author, bg: rv.bg, fg: rv.fg, coverUrl: rv.coverUrl }} w={46} rot={0} /></div>
-                <div className="mylist-body">
-                  <div className="mylist-title">{rv.title}</div>
-                  <div className="mylist-sub">{rv.author} · {rv.month}</div>
-                  <ReviewText t={rv.t} more={rv.more} />
+          <React.Fragment>
+            <div className="review-list">
+              {reviews.slice(0, revLimit).map(rv => (
+                <div key={rv.title} className="review-card">
+                  <div className="review-card-cover">
+                    <Poster book={{ t: rv.title, a: rv.author, bg: rv.bg, fg: rv.fg, coverUrl: rv.coverUrl }} w={isMob ? 84 : 112} rot={0} />
+                  </div>
+                  <div className="review-card-body">
+                    <div className="review-card-top">
+                      <div>
+                        <div className="review-card-when">{rv.monthFull}{rv.year ? " " + rv.year : ""}</div>
+                        <div className="mylist-title">{rv.title}</div>
+                        <div className="mylist-sub">{rv.author}</div>
+                      </div>
+                      <div className="review-card-stars">
+                        <div style={{ color: "var(--orange)", fontSize: 15, letterSpacing: 1 }}>{starStr(rv.r)}</div>
+                        <div className="micro" style={{ marginTop: 2 }}>{rv.r}.0</div>
+                      </div>
+                    </div>
+                    {rv.t && <h4 className="review-card-headline">{rv.t}</h4>}
+                    {rv.more && <p className="review-card-text">{rv.more}</p>}
+                  </div>
                 </div>
-                <div className="mylist-right">
-                  <div style={{ color: "var(--orange)", fontSize: 15, letterSpacing: 1 }}>{starStr(rv.r)}</div>
-                  <div className="micro" style={{ marginTop: 4 }}>{rv.r}.0</div>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            {reviews.length > revLimit && (
+              <button className="btn btn-ghost btn-soft" style={{ marginTop: 18 }}
+                onClick={function() { setRevLimit(revLimit + 5); }}>
+                Ver mais ({reviews.length - revLimit})
+              </button>
+            )}
+          </React.Fragment>
         ) : <p className="hand" style={{ fontSize: 19, color: "var(--orange)" }}>ainda sem reviews escritas ✦</p>}
         {isMe && <p className="hand" style={{ fontSize: 18, marginTop: 18, color: "var(--orange)" }}>
           escreve mais na <a href="Estante.html" style={{ color: "var(--ink)" }}>estante</a> → carrega numa capa ✦</p>}
       </section>
 
-      {/* recomendações */}
-      <section className="section" style={{ paddingTop: 8 }}>
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Fora do clube</span>
-            <h2 className="section-title">Recomendações</h2>
+      {/* modal editar perfil */}
+      {isMe && editOpen && (
+        <div className="modal-bg" onClick={function() { setEditOpen(false); }}>
+          <div style={{ background: "#fff", borderRadius: 20, overflow: "hidden", maxWidth: 520,
+            width: "calc(100% - 32px)", maxHeight: "90vh", overflowY: "auto",
+            boxShadow: "0 24px 64px rgba(25,21,18,.22)" }}
+            onClick={function(e) { e.stopPropagation(); }}>
+            <EditProfilePanel
+              onClose={function() { setEditOpen(false); }}
+              onGenresSaved={function(g) { setDisplayGenres(g); }} />
           </div>
         </div>
-        {recs.length > 0 ? (
-          <div className="recs-grid">
-            {recs.map((r, i) => (
-              <div key={r.t} className="rec-card" style={{ transform: 'rotate(' + ((i%2?1:-1)*1) + 'deg)' }}>
-                <Poster book={r} w={150} rot={0} />
-                <div className="rec-by"><span className="rec-by-name">{r.by}</span> recomenda</div>
-                <p className="rec-quote hand">"{r.q}"</p>
-              </div>
-            ))}
-          </div>
-        ) : <p className="hand" style={{ fontSize: 19, color: "var(--orange)" }}>ainda sem recomendações ✦</p>}
-      </section>
-
-      {/* editar perfil — só visivel no perfil proprio */}
-      {isMe && (
-        <section className="section" style={{ paddingTop: 8, paddingBottom: 48 }}>
-          <div className="section-head" style={{ marginBottom: 22 }}>
-            <div>
-              <span className="eyebrow">So tu ves isto</span>
-              <h2 className="section-title">Editar Perfil</h2>
-            </div>
-          </div>
-          <EditProfilePanel />
-        </section>
       )}
 
       {selBingoSeason && <MemberBingoModal member={who} season={selBingoSeason} onClose={function() { setSelBingoSeason(null); }} />}

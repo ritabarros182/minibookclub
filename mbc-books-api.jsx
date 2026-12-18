@@ -50,30 +50,31 @@ async function fetchBookInfo(title, author) {
 }
 
 /**
- * Pesquisa livros por query livre (título parcial).
+ * Pesquisa livros por query livre via Open Library (gratuito, sem chave).
  * Devolve array de { title, author, cover, year, pages, categories }.
  */
 async function fetchBookSuggestions(query) {
   if (!query || query.length < 3) return [];
   try {
-    const url = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(query) +
-                '&maxResults=6&langRestrict=&key=' + GOOGLE_BOOKS_KEY;
-    const res = await fetch(url);
+    var url = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(query) +
+              '&limit=7&fields=title,author_name,cover_i,first_publish_year,number_of_pages_median,subject';
+    var res = await fetch(url);
     if (!res.ok) return [];
-    const data = await res.json();
-    if (!data.items) return [];
-    return data.items.map(function(item) {
-      const info = item.volumeInfo;
-      return {
-        title:      info.title || '',
-        author:     (info.authors || []).join(', ') || '',
-        cover:      info.imageLinks && info.imageLinks.thumbnail
-                      ? info.imageLinks.thumbnail.replace('http:', 'https:') : null,
-        year:       info.publishedDate ? info.publishedDate.slice(0, 4) : null,
-        pages:      info.pageCount || null,
-        categories: info.categories || [],
-      };
-    });
+    var data = await res.json();
+    if (!data.docs || !data.docs.length) return [];
+    return data.docs
+      .filter(function(d) { return d.title; })
+      .slice(0, 6)
+      .map(function(d) {
+        return {
+          title:      d.title || '',
+          author:     d.author_name ? d.author_name[0] : '',
+          cover:      d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : null,
+          year:       d.first_publish_year ? String(d.first_publish_year) : null,
+          pages:      d.number_of_pages_median || null,
+          categories: d.subject ? d.subject.slice(0, 3) : [],
+        };
+      });
   } catch(e) {
     return [];
   }
